@@ -137,6 +137,14 @@ test("the local administrator signs in, reloads the workspace, and signs out", a
     await expect(links).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 
+    await menu.click();
+    await page.goBack();
+    await expect(page).toHaveURL(`${origin}/workspace/catalog`);
+    await expect(menu).toHaveAttribute("aria-expanded", "false");
+    await page.goForward();
+    await expect(page).toHaveURL(`${origin}/workspace/review`);
+    await expect(menu).toHaveAttribute("aria-expanded", "false");
+
     await page.setViewportSize({ width: 1280, height: 720 });
   });
 

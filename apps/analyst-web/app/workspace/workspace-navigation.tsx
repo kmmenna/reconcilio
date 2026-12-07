@@ -3,7 +3,7 @@
 import { ArrowLeftRightIcon, BookOpenIcon, ClipboardListIcon, FileUpIcon, ListChecksIcon, MenuIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
-import { useSelectedLayoutSegment } from "next/navigation";
+import { usePathname, useSelectedLayoutSegment } from "next/navigation";
 import { useId, useRef, useState, type ReactNode } from "react";
 
 import type { Profile } from "@/lib/auth";
@@ -21,20 +21,24 @@ export function WorkspaceNavigation({ profile, language }: { profile?: Profile; 
   const t = useTranslations();
   const segment = useSelectedLayoutSegment();
   const activeSection = segment === "match-proposals" ? "review" : segment;
-  const [menuOpen, setMenuOpen] = useState(false);
+  const pathname = usePathname();
+  const [openMenuPath, setOpenMenuPath] = useState<string | null>(null);
+  const menuOpen = openMenuPath === pathname;
   const menuButton = useRef<HTMLButtonElement>(null);
   const linksID = useId();
 
+  if (openMenuPath !== null && !menuOpen) setOpenMenuPath(null);
+
   function closeMenu() {
     if (!menuOpen) return;
-    setMenuOpen(false);
+    setOpenMenuPath(null);
     menuButton.current?.focus();
   }
 
   return (
     <nav
       aria-label={t("Workspace.navigation")}
-      className="bg-panel text-panel-foreground lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:self-start"
+      className="bg-panel text-panel-foreground lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:self-start lg:overflow-y-auto"
       onKeyDown={(event) => {
         if (event.key === "Escape" && event.currentTarget.contains(event.target as Node)) closeMenu();
       }}
@@ -48,16 +52,16 @@ export function WorkspaceNavigation({ profile, language }: { profile?: Profile; 
           type="button"
           aria-expanded={menuOpen}
           aria-controls={linksID}
-          onClick={() => setMenuOpen(!menuOpen)}
+          onClick={() => setOpenMenuPath(menuOpen ? null : pathname)}
           className="flex min-h-11 cursor-pointer items-center gap-2 rounded-md px-2 text-sm font-semibold hover:bg-panel-hover focus-visible:outline-panel-muted aria-expanded:bg-panel-hover lg:hidden"
         >
           <MenuIcon aria-hidden="true" className="size-[1.125rem]" />
           {t("Workspace.menu")}
         </button>
       </div>
-      <div id={linksID} className={`${menuOpen ? "flex" : "hidden"} min-h-0 flex-1 flex-col lg:flex`}>
+      <div id={linksID} className={`${menuOpen ? "flex" : "hidden"} grow flex-col lg:flex`}>
         {profile && (
-          <ul className="grid gap-1 px-[1.3rem] pb-3 lg:overflow-y-auto lg:px-4">
+          <ul className="grid gap-1 px-[1.3rem] pb-3 lg:px-4">
             {destinations.map(({ segment, message, Icon }) => {
               const current = segment === activeSection;
               return (

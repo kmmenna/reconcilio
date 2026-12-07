@@ -178,6 +178,38 @@ test.describe("Browser language preference", () => {
     await signInLanguage.click();
     await expect(languageMenu.getByRole("menuitemradio", { name: "Automático", checked: true })).toBeVisible();
   });
+
+  test("keeps the language error, destinations and controls reachable on a short desktop", async ({ page, context }) => {
+    const password = process.env.RECONCILIO_SMOKE_PASSWORD;
+    if (!password) throw new Error("Run the smoke task or set RECONCILIO_SMOKE_PASSWORD.");
+    await page.goto(`${origin}/login`);
+    await page.getByLabel("Nome de usuário").fill("admin");
+    await page.getByLabel("Senha", { exact: true }).fill(password);
+    await page.getByRole("button", { name: "Entrar", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Importar CSV" })).toBeVisible();
+    await page.setViewportSize({ width: 1280, height: 180 });
+    const navigation = page.getByRole("navigation");
+    const language = navigation.getByRole("button", { name: "Idioma", exact: true });
+    await language.focus();
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("End");
+    await expect(page.getByRole("menuitemradio", { name: "English" })).toBeFocused();
+    await context.setOffline(true);
+    await page.keyboard.press("Enter");
+    const alert = navigation.getByRole("alert");
+    await expect(alert).toHaveText("Não foi possível alterar o idioma. Tente novamente.");
+    await expect(alert).toBeInViewport({ ratio: 1 });
+    await expect(language).toBeFocused();
+
+    await navigation.getByRole("link", { name: "Reconcilio", exact: true }).focus();
+    const links = navigation.getByRole("list").getByRole("link");
+    await expect(links).toHaveCount(5);
+    for (const control of [...await links.all(), navigation.getByRole("button", { name: "Administrator admin" }), language]) {
+      await page.keyboard.press("Tab");
+      await expect(control).toBeFocused();
+      await expect(control).toBeInViewport({ ratio: 1 });
+    }
+  });
 });
 
 test("falls back to English and rejects invalid preference requests", async ({ request }) => {

@@ -246,9 +246,13 @@ test("reconciles demo imports, reviews reimport conflicts, and preserves proposa
   await expect(page.getByRole("heading", { name: "Review queue" })).toBeVisible();
   await expect(page.getByText("ERP-002", { exact: true })).toBeVisible();
   await expect(page.getByText("2 pending alternatives", { exact: true })).toBeVisible();
+  await page.setViewportSize({ width: 320, height: 720 });
+  const mobileMenu = navigation.getByRole("button", { name: "Menu", exact: true });
+  await mobileMenu.click();
   await page.getByRole("link", { name: "Compare alternatives" }).click();
-
   await expect(page.getByRole("heading", { name: "Compare Match Proposals" })).toBeVisible();
+  await expect(mobileMenu).toHaveAttribute("aria-expanded", "false");
+  await page.setViewportSize({ width: 1280, height: 720 });
   await expect(currentSection).toHaveText("Review queue");
   const groupURL = page.url();
   const canva = page.getByRole("article", { name: "CANVA* I045" });

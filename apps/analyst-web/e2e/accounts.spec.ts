@@ -128,6 +128,7 @@ test("creates an analyst and lets them update their own profile and sign-in cred
   await test.step("reach both menu actions with a long account name in a short viewport", async () => {
     await changeWorkspaceLanguage(page, "pt-BR");
     await expect(page.getByRole("heading", { name: "Meu perfil", exact: true })).toBeVisible();
+    await expect(mobileMenu).toHaveAttribute("aria-expanded", "true");
 
     const menu = page.getByRole("menu");
     const profileAction = menu.getByRole("menuitem", { name: "Meu perfil", exact: true });
