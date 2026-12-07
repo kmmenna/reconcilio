@@ -11,10 +11,30 @@ import { isLocale, type LanguagePreference } from "@/i18n/locales";
 import { correlatedFetch } from "@/lib/correlation";
 import { readProblemCode, useProblemMessage } from "@/lib/problem-message";
 
-export function LanguageSelector({ preference, side }: {
+const presentations = {
+  workspace: {
+    wrapper: "contents",
+    variant: "ghost",
+    trigger: "group relative col-start-2 h-11 justify-self-end px-3 text-panel-foreground hover:bg-panel-hover hover:text-panel-foreground focus-visible:outline-panel-muted aria-expanded:bg-panel-hover lg:w-11 dark:hover:bg-panel-hover",
+    label: "lg:absolute lg:right-0 lg:bottom-full lg:mb-1.5 lg:hidden lg:rounded-md lg:border lg:border-border lg:bg-card lg:px-2 lg:py-1 lg:text-foreground lg:group-hover:block lg:group-focus-visible:block lg:group-aria-expanded:hidden",
+    side: "top",
+    error: "col-span-full px-3 text-panel-foreground",
+  },
+  signIn: {
+    wrapper: "min-w-0",
+    variant: "link",
+    trigger: "has-[>svg]:px-0",
+    label: undefined,
+    side: "bottom",
+    error: "max-w-56 text-destructive",
+  },
+} as const;
+
+export function LanguageSelector({ preference, workspace }: {
   preference: LanguagePreference;
-  side: "top" | "bottom";
+  workspace: boolean;
 }) {
+  const presentation = workspace ? presentations.workspace : presentations.signIn;
   const router = useRouter();
   const t = useTranslations("Language");
   const id = useId();
@@ -60,25 +80,26 @@ export function LanguageSelector({ preference, side }: {
   }
 
   return (
-    <div className="min-w-0">
+    <div className={presentation.wrapper}>
       <DropdownMenu.Root modal={false}>
         <DropdownMenu.Trigger asChild>
           <Button
-            variant="link"
+            variant={presentation.variant}
             size="sm"
-            className="has-[>svg]:px-0"
+            className={presentation.trigger}
+            aria-label={t("label")}
             aria-describedby={errorId}
             ref={menuTrigger}
           >
             <GlobeIcon aria-hidden="true" className="size-4" />
-            {t("label")}
-            <ChevronDownIcon aria-hidden="true" className="size-3.5" />
+            <span className={presentation.label}>{t("label")}</span>
+            {!workspace && <ChevronDownIcon aria-hidden="true" className="size-3.5" />}
           </Button>
         </DropdownMenu.Trigger>
         <DropdownMenu.Portal>
           <DropdownMenu.Content
             align="end"
-            side={side}
+            side={presentation.side}
             sideOffset={6}
             collisionPadding={16}
             className="choice-menu w-44 max-h-(--radix-dropdown-menu-content-available-height) max-w-(--radix-dropdown-menu-content-available-width)"
@@ -102,7 +123,7 @@ export function LanguageSelector({ preference, side }: {
         </DropdownMenu.Portal>
       </DropdownMenu.Root>
       {message && (
-        <p className="mt-2 max-w-56 scroll-mb-3 text-sm text-destructive" id={errorId} ref={errorMessage} role="alert">
+        <p className={`mt-2 scroll-mb-3 text-sm ${presentation.error}`} id={errorId} ref={errorMessage} role="alert">
           {message}
         </p>
       )}

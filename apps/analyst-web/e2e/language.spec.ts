@@ -60,26 +60,37 @@ test.describe("Browser language preference", () => {
     await expect(page.getByRole("heading", { name: "Import CSV" })).toBeVisible();
 
     const footer = page.getByRole("contentinfo");
-    const workspaceLanguage = footer.getByRole("button", { name: language });
-    await expect(workspaceLanguage.locator("svg.lucide-globe")).toBeVisible();
-    await test.step("keep the footer reachable on short pages and narrow screens", async () => {
-      await page.setViewportSize({ width: 1280, height: 900 });
-      await page.getByRole("banner").getByRole("link", { name: "Create user", exact: true }).click();
-      const submit = page.getByRole("main").getByRole("button", { name: "Create user", exact: true });
-      await expect(submit).toBeVisible();
-      await expect.poll(() => footer.evaluate((element) => Math.round(element.getBoundingClientRect().bottom - window.innerHeight)))
-        .toBe(0);
-
-      await page.setViewportSize({ width: 320, height: 240 });
-      const main = page.getByRole("main");
-      const mainBottom = await main.evaluate((element) => element.getBoundingClientRect().bottom);
-      expect(mainBottom).toBeGreaterThan(240);
-      expect(await footer.evaluate((element) => element.getBoundingClientRect().top)).toBeGreaterThanOrEqual(mainBottom);
-      expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
-      await submit.focus();
+    const navigation = page.getByRole("navigation");
+    const workspaceLanguage = navigation.getByRole("button", { name: language });
+    const mobileMenu = navigation.getByRole("button", { name: "Menu", exact: true });
+    const label = workspaceLanguage.getByText("Language", { exact: true });
+    await test.step("identify the desktop globe and open its options above the account row", async () => {
+      const account = navigation.getByRole("button", { name: "Administrator admin" });
+      await expect(workspaceLanguage).toBeInViewport({ ratio: 1 });
+      expect((await workspaceLanguage.boundingBox())!.x).toBeGreaterThan((await account.boundingBox())!.x);
+      await expect(label).toBeHidden();
+      await workspaceLanguage.hover();
+      await expect(label).toBeVisible();
+      await page.mouse.move(0, 0);
+      await account.focus();
       await page.keyboard.press("Tab");
       await expect(workspaceLanguage).toBeFocused();
-      await expect(workspaceLanguage).toBeInViewport();
+      await expect(label).toBeVisible();
+      await page.keyboard.press("Enter");
+      await expect(languageMenu).toBeInViewport({ ratio: 1 });
+      const popup = (await languageMenu.boundingBox())!;
+      expect(popup.y + popup.height).toBeLessThan((await workspaceLanguage.boundingBox())!.y);
+      await page.keyboard.press("Escape");
+      await expect(workspaceLanguage).toBeFocused();
+    });
+    await test.step("use the full language label inside the mobile menu", async () => {
+      await page.setViewportSize({ width: 320, height: 480 });
+      await expect(workspaceLanguage).toBeHidden();
+      await mobileMenu.click();
+      await expect(label).toBeVisible();
+      await navigation.getByRole("button", { name: "Administrator admin" }).focus();
+      await page.keyboard.press("Tab");
+      await expect(workspaceLanguage).toBeFocused();
       await expect(workspaceLanguage).toHaveCSS("outline-style", "solid");
       await expect(workspaceLanguage).toHaveAttribute("aria-expanded", "false");
       await page.keyboard.press("Enter");
@@ -95,10 +106,9 @@ test.describe("Browser language preference", () => {
     });
 
     await page.goto(`${origin}/workspace/transactions`);
-    await expect(page.getByRole("banner").getByRole("button", { name: "Language", exact: true })).toHaveCount(0);
-    await expect(footer.getByText("Reconcilio · Transaction reconciliation")).toBeVisible();
+    await expect(footer).toHaveText("Reconcilio · Transaction reconciliation");
 
-    await test.step("restore browser language from the workspace footer", async () => {
+    await test.step("restore browser language from the workspace navigation", async () => {
       await workspaceLanguage.press("Enter");
       await expect(languageMenu.getByRole("menuitemradio")).toHaveText(["Automatic", "Português (Brasil)", "English"]);
       await expect(languageMenu.getByRole("menuitemradio", { name: "English", checked: true })).toBeVisible();
@@ -107,7 +117,7 @@ test.describe("Browser language preference", () => {
       await expect(page.getByRole("heading", { name: "Transações em aberto" })).toBeVisible();
       await expect(page).toHaveURL(`${origin}/workspace/transactions`);
       await expect(page.locator("html")).toHaveAttribute("lang", "pt-BR");
-      await expect(footer.getByRole("button", { name: "Idioma", exact: true })).toBeFocused();
+      await expect(navigation.getByRole("button", { name: "Idioma", exact: true })).toBeFocused();
 
       await page.reload();
       await expect(page).toHaveURL(`${origin}/workspace/transactions`);
@@ -120,11 +130,11 @@ test.describe("Browser language preference", () => {
       await page.keyboard.press("Escape");
       await expect(workspaceLanguage).toBeFocused();
       await page.setViewportSize({ width: 320, height: 240 });
-      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      await mobileMenu.click();
       await workspaceLanguage.click();
       await context.setOffline(true);
       await languageMenu.getByRole("menuitemradio", { name: "English", exact: true }).click();
-      const alert = footer.getByRole("alert");
+      const alert = navigation.getByRole("alert");
       await expect(alert).toHaveText("Não foi possível alterar o idioma. Tente novamente.");
       await expect(alert).toBeInViewport({ ratio: 1 });
       await expect(workspaceLanguage).toBeFocused();
@@ -138,7 +148,7 @@ test.describe("Browser language preference", () => {
     await languageMenu.getByRole("menuitemradio", { name: "Português (Brasil)", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Transações em aberto" })).toBeVisible();
     await expect(footer.getByText("Reconcilio · Conciliação de transações")).toBeVisible();
-    await expect(footer.getByRole("alert")).toHaveCount(0);
+    await expect(navigation.getByRole("alert")).toHaveCount(0);
     await expect(page).toHaveURL(`${origin}/workspace/transactions`);
     await expect(workspaceLanguage).toHaveAttribute("aria-expanded", "false");
     await workspaceLanguage.click();
@@ -148,7 +158,7 @@ test.describe("Browser language preference", () => {
     await expect(languageMenu.getByRole("menuitemradio", { name: "Português (Brasil)", checked: true })).toBeVisible();
     await page.keyboard.press("Escape");
 
-    await page.getByRole("banner").getByRole("button", { name: "Administrator admin", exact: true }).click();
+    await page.getByRole("navigation").getByRole("button", { name: "Administrator admin", exact: true }).click();
     await expect(page.getByRole("menuitem", { name: "Meu perfil", exact: true })).toBeVisible();
     const signOut = page.getByRole("menuitem", { name: "Sair", exact: true });
     await context.setOffline(true);
@@ -167,6 +177,38 @@ test.describe("Browser language preference", () => {
     await page.reload();
     await signInLanguage.click();
     await expect(languageMenu.getByRole("menuitemradio", { name: "Automático", checked: true })).toBeVisible();
+  });
+
+  test("keeps the language error, destinations and controls reachable on a short desktop", async ({ page, context }) => {
+    const password = process.env.RECONCILIO_SMOKE_PASSWORD;
+    if (!password) throw new Error("Run the smoke task or set RECONCILIO_SMOKE_PASSWORD.");
+    await page.goto(`${origin}/login`);
+    await page.getByLabel("Nome de usuário").fill("admin");
+    await page.getByLabel("Senha", { exact: true }).fill(password);
+    await page.getByRole("button", { name: "Entrar", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Importar CSV" })).toBeVisible();
+    await page.setViewportSize({ width: 1280, height: 180 });
+    const navigation = page.getByRole("navigation");
+    const language = navigation.getByRole("button", { name: "Idioma", exact: true });
+    await language.focus();
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("End");
+    await expect(page.getByRole("menuitemradio", { name: "English" })).toBeFocused();
+    await context.setOffline(true);
+    await page.keyboard.press("Enter");
+    const alert = navigation.getByRole("alert");
+    await expect(alert).toHaveText("Não foi possível alterar o idioma. Tente novamente.");
+    await expect(alert).toBeInViewport({ ratio: 1 });
+    await expect(language).toBeFocused();
+
+    await navigation.getByRole("link", { name: "Reconcilio", exact: true }).focus();
+    const links = navigation.getByRole("list").getByRole("link");
+    await expect(links).toHaveCount(5);
+    for (const control of [...await links.all(), navigation.getByRole("button", { name: "Administrator admin" }), language]) {
+      await page.keyboard.press("Tab");
+      await expect(control).toBeFocused();
+      await expect(control).toBeInViewport({ ratio: 1 });
+    }
   });
 });
 
