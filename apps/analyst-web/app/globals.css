@@ -110,6 +110,6 @@
   }
 
   .workspace {
-    @apply mx-auto w-[min(100%-2.6rem,68rem)] py-8 desktop:py-14;
+    @apply mx-auto w-[min(100%-2.6rem,68rem)] py-8 desktop:pt-14;
   }
 }

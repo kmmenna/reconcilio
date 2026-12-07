@@ -4,7 +4,7 @@ import { ArrowLeftRightIcon, BookOpenIcon, ClipboardListIcon, FileUpIcon, ListCh
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useSelectedLayoutSegment } from "next/navigation";
-import { useId, useRef, useState } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
 
 import type { Profile } from "@/lib/auth";
 import { AccountMenu } from "./account-menu";
@@ -17,7 +17,7 @@ const destinations = [
   { segment: "catalog", message: "Catalog.title", Icon: BookOpenIcon },
 ] as const;
 
-export function WorkspaceNavigation({ profile }: { profile?: Profile }) {
+export function WorkspaceNavigation({ profile, language }: { profile?: Profile; language: ReactNode }) {
   const t = useTranslations();
   const segment = useSelectedLayoutSegment();
   const activeSection = segment === "match-proposals" ? "review" : segment;
@@ -43,22 +43,20 @@ export function WorkspaceNavigation({ profile }: { profile?: Profile }) {
         <Link href="/workspace" onNavigate={closeMenu} className="wordmark rounded-sm focus-visible:outline-panel-muted">
           Reconcilio
         </Link>
-        {profile && (
-          <button
-            ref={menuButton}
-            type="button"
-            aria-expanded={menuOpen}
-            aria-controls={linksID}
-            onClick={() => setMenuOpen(!menuOpen)}
-            className="flex min-h-11 cursor-pointer items-center gap-2 rounded-md px-2 text-sm font-semibold hover:bg-panel-hover focus-visible:outline-panel-muted aria-expanded:bg-panel-hover lg:hidden"
-          >
-            <MenuIcon aria-hidden="true" className="size-[1.125rem]" />
-            {t("Workspace.menu")}
-          </button>
-        )}
+        <button
+          ref={menuButton}
+          type="button"
+          aria-expanded={menuOpen}
+          aria-controls={linksID}
+          onClick={() => setMenuOpen(!menuOpen)}
+          className="flex min-h-11 cursor-pointer items-center gap-2 rounded-md px-2 text-sm font-semibold hover:bg-panel-hover focus-visible:outline-panel-muted aria-expanded:bg-panel-hover lg:hidden"
+        >
+          <MenuIcon aria-hidden="true" className="size-[1.125rem]" />
+          {t("Workspace.menu")}
+        </button>
       </div>
-      {profile && (
-        <div id={linksID} className={`${menuOpen ? "flex" : "hidden"} min-h-0 flex-1 flex-col lg:flex`}>
+      <div id={linksID} className={`${menuOpen ? "flex" : "hidden"} min-h-0 flex-1 flex-col lg:flex`}>
+        {profile && (
           <ul className="grid gap-1 px-[1.3rem] pb-3 lg:overflow-y-auto lg:px-4">
             {destinations.map(({ segment, message, Icon }) => {
               const current = segment === activeSection;
@@ -82,11 +80,12 @@ export function WorkspaceNavigation({ profile }: { profile?: Profile }) {
               );
             })}
           </ul>
-          <div className="mx-[1.3rem] flex shrink-0 items-center gap-2 border-t border-panel-divider py-3 lg:mx-4 lg:mt-auto">
-            <AccountMenu profile={profile} onNavigate={closeMenu} />
-          </div>
+        )}
+        <div className="mx-[1.3rem] grid shrink-0 grid-cols-[minmax(0,1fr)_auto] items-center justify-items-start gap-x-2 border-t border-panel-divider py-3 lg:mx-4 lg:mt-auto">
+          {profile && <AccountMenu profile={profile} onNavigate={closeMenu} />}
+          {language}
         </div>
-      )}
+      </div>
     </nav>
   );
 }
