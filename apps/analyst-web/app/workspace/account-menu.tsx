@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDownIcon } from "lucide-react";
+import { ChevronUpIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -8,12 +8,13 @@ import { DropdownMenu } from "radix-ui";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import type { Profile } from "@/lib/auth";
 import { correlatedFetch } from "@/lib/correlation";
 import { readProblemCode, useProblemMessage } from "@/lib/problem-message";
 
 const itemClassName = "flex min-h-11 cursor-pointer items-center rounded-md px-3 py-2 text-sm font-medium data-highlighted:bg-accent focus-visible:-outline-offset-2 data-disabled:cursor-wait data-disabled:opacity-60";
 
-export function AccountMenu({ displayName, username }: { displayName: string; username: string }) {
+export function AccountMenu({ profile, onNavigate }: { profile: Profile; onNavigate: () => void }) {
   const router = useRouter();
   const t = useTranslations("Workspace");
   const accounts = useTranslations("Accounts");
@@ -42,24 +43,30 @@ export function AccountMenu({ displayName, username }: { displayName: string; us
   return (
     <DropdownMenu.Root modal={false}>
       <DropdownMenu.Trigger asChild>
-        <Button variant="ghost" className="h-auto min-h-11 max-w-[min(16rem,100%)] px-3 py-1.5 text-start hover:bg-panel-hover hover:text-panel-foreground focus-visible:outline-panel-muted aria-expanded:bg-panel-hover dark:hover:bg-panel-hover">
+        <Button variant="ghost" className="h-auto min-h-11 min-w-0 max-w-full shrink px-3 py-1.5 text-start hover:bg-panel-hover hover:text-panel-foreground focus-visible:outline-panel-muted aria-expanded:bg-panel-hover dark:hover:bg-panel-hover">
           <span className="min-w-0">
-            <bdi className="block overflow-hidden text-ellipsis whitespace-pre font-semibold" title={displayName}>{displayName}</bdi>
-            <bdi className="block overflow-hidden text-ellipsis whitespace-pre text-xs text-panel-muted" title={username}>{username}</bdi>
+            <bdi className="block overflow-hidden text-ellipsis whitespace-pre font-semibold" title={profile.display_name}>{profile.display_name}</bdi>
+            <bdi className="block overflow-hidden text-ellipsis whitespace-pre text-xs text-panel-muted" title={profile.username}>{profile.username}</bdi>
           </span>
-          <ChevronDownIcon aria-hidden="true" className="size-3.5 text-panel-muted" />
+          <ChevronUpIcon aria-hidden="true" className="size-3.5 text-panel-muted" />
         </Button>
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
         <DropdownMenu.Content
-          align="end"
+          side="top"
+          align="start"
           sideOffset={6}
-          collisionPadding={16}
+          collisionPadding={4}
           className="z-50 w-48 max-h-(--radix-dropdown-menu-content-available-height) max-w-(--radix-dropdown-menu-content-available-width) overflow-y-auto rounded-md border border-border bg-card p-1 text-foreground outline-none"
         >
           <DropdownMenu.Item asChild className={itemClassName}>
-            <Link href="/workspace/profile">{accounts("profileTitle")}</Link>
+            <Link href="/workspace/profile" onNavigate={onNavigate}>{accounts("profileTitle")}</Link>
           </DropdownMenu.Item>
+          {profile.is_admin && (
+            <DropdownMenu.Item asChild className={itemClassName}>
+              <Link href="/workspace/users/new" onNavigate={onNavigate}>{accounts("createTitle")}</Link>
+            </DropdownMenu.Item>
+          )}
           <DropdownMenu.Item
             className={itemClassName}
             disabled={busy}

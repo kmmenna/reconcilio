@@ -64,7 +64,8 @@ test.describe("Browser language preference", () => {
     await expect(workspaceLanguage.locator("svg.lucide-globe")).toBeVisible();
     await test.step("keep the footer reachable on short pages and narrow screens", async () => {
       await page.setViewportSize({ width: 1280, height: 900 });
-      await page.getByRole("banner").getByRole("link", { name: "Create user", exact: true }).click();
+      await page.getByRole("navigation").getByRole("button", { name: "Administrator admin", exact: true }).click();
+      await page.getByRole("menuitem", { name: "Create user", exact: true }).click();
       const submit = page.getByRole("main").getByRole("button", { name: "Create user", exact: true });
       await expect(submit).toBeVisible();
       await expect.poll(() => footer.evaluate((element) => Math.round(element.getBoundingClientRect().bottom - window.innerHeight)))
@@ -95,7 +96,7 @@ test.describe("Browser language preference", () => {
     });
 
     await page.goto(`${origin}/workspace/transactions`);
-    await expect(page.getByRole("banner").getByRole("button", { name: "Language", exact: true })).toHaveCount(0);
+    await expect(page.getByRole("navigation").getByRole("button", { name: "Language", exact: true })).toHaveCount(0);
     await expect(footer.getByText("Reconcilio · Transaction reconciliation")).toBeVisible();
 
     await test.step("restore browser language from the workspace footer", async () => {
@@ -148,7 +149,7 @@ test.describe("Browser language preference", () => {
     await expect(languageMenu.getByRole("menuitemradio", { name: "Português (Brasil)", checked: true })).toBeVisible();
     await page.keyboard.press("Escape");
 
-    await page.getByRole("banner").getByRole("button", { name: "Administrator admin", exact: true }).click();
+    await page.getByRole("navigation").getByRole("button", { name: "Administrator admin", exact: true }).click();
     await expect(page.getByRole("menuitem", { name: "Meu perfil", exact: true })).toBeVisible();
     const signOut = page.getByRole("menuitem", { name: "Sair", exact: true });
     await context.setOffline(true);

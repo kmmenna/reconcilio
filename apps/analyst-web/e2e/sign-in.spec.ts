@@ -32,8 +32,11 @@ test("the local administrator signs in, reloads the workspace, and signs out", a
   await fields().submit.click();
   await expect(page).toHaveURL(`${origin}/workspace/imports`);
   await expect(page.getByRole("heading", { name: "Import CSV" })).toBeVisible();
-  const header = page.getByRole("banner");
-  const account = header.getByRole("button", { name: "Administrator admin", exact: true });
+  const navigation = page.getByRole("navigation", { name: "Workspace navigation" });
+  const brand = navigation.getByRole("link", { name: "Reconcilio", exact: true });
+  await expect(brand).toBeInViewport();
+  const links = navigation.getByRole("list").getByRole("link");
+  const account = navigation.getByRole("button", { name: "Administrator admin", exact: true });
   await expect(account.getByText("Administrator", { exact: true })).toBeVisible();
   await expect(account.getByText("admin", { exact: true })).toBeVisible();
   await expect(account).toHaveCSS("border-top-width", "0px");
@@ -63,7 +66,6 @@ test("the local administrator signs in, reloads the workspace, and signs out", a
   await expect(page).toHaveURL(`${origin}/workspace/imports`);
   await expect(page.getByRole("heading", { name: "Import CSV" })).toBeVisible();
 
-  const navigation = page.getByRole("navigation", { name: "Workspace navigation" });
   const destinations = [
     ["Import CSV", "imports"],
     ["Reconciliations", "reconciliations"],
@@ -72,11 +74,14 @@ test("the local administrator signs in, reloads the workspace, and signs out", a
     ["Catalog", "catalog"],
   ];
   await test.step("switch work areas from the desktop sidebar", async () => {
-    await expect(navigation.getByRole("link")).toHaveText(destinations.map(([name]) => name));
+    await expect(links).toHaveText(destinations.map(([name]) => name));
+    await expect(navigation).toHaveCSS("background-color", "rgb(21, 61, 50)");
     const [sidebarBounds, contentBounds] = await Promise.all([navigation.boundingBox(), main.boundingBox()]);
+    expect(sidebarBounds!.width).toBe(240);
+    expect(contentBounds!.y).toBe(sidebarBounds!.y);
     expect(sidebarBounds!.x + sidebarBounds!.width).toBeLessThanOrEqual(contentBounds!.x);
 
-    await account.focus();
+    await brand.focus();
     await page.keyboard.press("Tab");
     const importLink = navigation.getByRole("link", { name: "Import CSV" });
     await expect(importLink).toBeFocused();
@@ -87,7 +92,7 @@ test("the local administrator signs in, reloads the workspace, and signs out", a
       await link.click();
       await expect(page).toHaveURL(`${origin}/workspace/${path}`);
       await expect(main.getByRole("heading", { name, exact: true })).toBeVisible();
-      await expect(navigation.getByRole("link")).toHaveCount(destinations.length);
+      await expect(links).toHaveCount(destinations.length);
       await expect(navigation.locator('[aria-current="location"]')).toHaveText(name);
     }
 
@@ -99,18 +104,26 @@ test("the local administrator signs in, reloads the workspace, and signs out", a
     await page.setViewportSize({ width: 320, height: 720 });
     const menu = navigation.getByRole("button", { name: "Menu", exact: true });
     await expect(menu).toHaveAttribute("aria-expanded", "false");
-    await expect(navigation.getByRole("link")).toHaveCount(0);
+    await expect(links).toHaveCount(0);
+    await expect(account).toBeHidden();
+    const [brandBounds, menuBounds] = await Promise.all([brand.boundingBox(), menu.boundingBox()]);
+    expect(brandBounds!.y + brandBounds!.height / 2).toBeCloseTo(menuBounds!.y + menuBounds!.height / 2, 0);
 
-    await account.focus();
+    await brand.focus();
     await page.keyboard.press("Tab");
     await expect(menu).toBeFocused();
     await expect(menu).toHaveCSS("outline-style", "solid");
     await page.keyboard.press("Enter");
     await expect(menu).toHaveAttribute("aria-expanded", "true");
-    await expect(navigation.getByRole("link")).toHaveText(destinations.map(([name]) => name));
+    await expect(links).toHaveText(destinations.map(([name]) => name));
     await expect(navigation.locator('[aria-current="location"]')).toHaveText("Catalog");
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 
+    await links.first().focus();
+    await page.keyboard.press("Escape");
+    await expect(menu).toBeFocused();
+    await expect(menu).toHaveAttribute("aria-expanded", "false");
+    await menu.press("Enter");
     for (const [name] of destinations.slice(0, 3)) {
       await page.keyboard.press("Tab");
       const link = navigation.getByRole("link", { name, exact: true });
@@ -121,7 +134,7 @@ test("the local administrator signs in, reloads the workspace, and signs out", a
     await expect(page).toHaveURL(`${origin}/workspace/review`);
     await expect(main.getByRole("heading", { name: "Review queue" })).toBeVisible();
     await expect(menu).toHaveAttribute("aria-expanded", "false");
-    await expect(navigation.getByRole("link")).toHaveCount(0);
+    await expect(links).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 
     await page.setViewportSize({ width: 1280, height: 720 });
@@ -129,13 +142,17 @@ test("the local administrator signs in, reloads the workspace, and signs out", a
 
   const profileAction = page.getByRole("menuitem", { name: "My profile" });
   await expect(account).toHaveAttribute("aria-expanded", "false");
-  await header.getByRole("link", { name: "Create user", exact: true }).focus();
+  await links.last().focus();
   await page.keyboard.press("Tab");
   await expect(account).toBeFocused();
   await expect(account).toHaveCSS("outline-style", "solid");
   await page.keyboard.press("Enter");
   await expect(account).toHaveAttribute("aria-expanded", "true");
   await expect(profileAction).toBeFocused();
+  const [accountBounds, popupBounds] = await Promise.all([account.boundingBox(), page.getByRole("menu").boundingBox()]);
+  expect(popupBounds!.y + popupBounds!.height).toBeLessThanOrEqual(accountBounds!.y);
+  await page.keyboard.press("ArrowDown");
+  await expect(page.getByRole("menuitem", { name: "Create user" })).toBeFocused();
   await page.keyboard.press("ArrowDown");
   await expect(page.getByRole("menuitem", { name: "Sign out" })).toBeFocused();
   await page.keyboard.press("Escape");
@@ -147,10 +164,10 @@ test("the local administrator signs in, reloads the workspace, and signs out", a
   await expect(profileAction).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(`${origin}/workspace/profile`);
-  await expect(navigation.getByRole("link")).toHaveCount(destinations.length);
+  await expect(links).toHaveCount(destinations.length);
   await expect(navigation.locator('[aria-current="location"]')).toHaveCount(0);
   await expect(account).toBeVisible();
-  await header.getByRole("link", { name: "Reconcilio" }).click();
+  await brand.click();
   await expect(page).toHaveURL(`${origin}/workspace/imports`);
 
   const denied = await context.request.post(`${origin}/api/auth/logout`);
@@ -168,7 +185,7 @@ test("the local administrator signs in, reloads the workspace, and signs out", a
   const signOutAction = page.getByRole("menuitem", { name: "Sign out", exact: true });
   await account.press("Enter");
   await expect(profileAction).toBeFocused();
-  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("End");
   try {
     await signOutAction.press("Enter");
     await expect(page.getByRole("menuitem", { name: "Signing out…" })).toBeDisabled();

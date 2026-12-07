@@ -41,7 +41,7 @@ export async function requestAPI(path: string, init: RequestInit = {}) {
   });
 }
 
-type Profile = {
+export type Profile = {
   id: string;
   username: string;
   display_name: string;

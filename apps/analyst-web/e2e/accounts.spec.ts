@@ -17,26 +17,30 @@ test("creates an analyst and lets them update their own profile and sign-in cred
   const displayName = "Cecília de Sá";
   const initialPassword = "initial-password";
   const newPassword = "changed-password";
-  const header = page.getByRole("banner");
-  const createUser = header.getByRole("link", { name: "Create user", exact: true });
-  const adminMenu = header.getByRole("button", { name: "Administrator admin", exact: true });
-  const accountMenu = header.getByRole("button", { name: `${displayName} ${username}`, exact: true });
+  const navigation = page.getByRole("navigation");
+  const mobileMenu = navigation.getByRole("button", { name: "Menu", exact: true });
+  const createUser = page.getByRole("menuitem", { name: "Create user", exact: true });
+  const adminMenu = navigation.getByRole("button", { name: "Administrator admin", exact: true });
+  const accountMenu = navigation.getByRole("button", { name: `${displayName} ${username}`, exact: true });
   const signOut = page.getByRole("menuitem", { name: "Sign out", exact: true });
 
   await page.goto(`${origin}/login`);
   await signIn(page, "admin", adminPassword);
+  await adminMenu.click();
   await expect(createUser).toBeVisible();
   await expect(page.getByRole("main").getByRole("link", { name: "Create user", exact: true })).toHaveCount(0);
-  await adminMenu.click();
   await page.getByRole("menuitem", { name: "My profile" }).click();
   await expect(page).toHaveURL(`${origin}/workspace/profile`);
 
   await page.setViewportSize({ width: 320, height: 720 });
+  await mobileMenu.click();
+  await adminMenu.click();
   await expect(createUser).toBeInViewport({ ratio: 1 });
   await expect(adminMenu).toBeInViewport({ ratio: 1 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   await createUser.click();
   await expect(page).toHaveURL(`${origin}/workspace/users/new`);
+  await expect(mobileMenu).toHaveAttribute("aria-expanded", "false");
   await page.setViewportSize({ width: 1280, height: 720 });
 
   const account = { username, display_name: displayName, password: initialPassword };
@@ -76,7 +80,9 @@ test("creates an analyst and lets them update their own profile and sign-in cred
 
   await changeWorkspaceLanguage(page, "pt-BR");
   await expect(page.getByRole("heading", { name: "Criar usuário" })).toBeVisible();
-  await expect(header.getByRole("link", { name: "Criar usuário", exact: true })).toBeVisible();
+  await adminMenu.click();
+  await expect(page.getByRole("menuitem", { name: "Criar usuário", exact: true })).toBeVisible();
+  await page.keyboard.press("Escape");
   await expect(page.getByRole("main").getByRole("alert")).toHaveText("Este nome de usuário já está em uso. Escolha outro.");
   await expect(page.getByLabel("Nome de usuário")).toHaveValue(username);
   await expect(page).toHaveURL(`${origin}/workspace/users/new`);
@@ -89,14 +95,17 @@ test("creates an analyst and lets them update their own profile and sign-in cred
   await page.reload();
   await signIn(page, username, initialPassword);
   await expect(page.getByRole("heading", { name: "Import CSV" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Create user" })).toHaveCount(0);
+  await accountMenu.click();
+  await expect(page.getByRole("menuitem")).toHaveText(["My profile", "Sign out"]);
+  await page.keyboard.press("Escape");
   await page.goto(`${origin}/workspace/users/new`);
   await expect(createUser).toHaveCount(0);
   await expect(page.getByRole("main").getByRole("alert")).toHaveText("Ask an administrator to create the account.");
-  await header.getByRole("link", { name: "Reconcilio" }).click();
+  await navigation.getByRole("link", { name: "Reconcilio" }).click();
   await expect(page).toHaveURL(`${origin}/workspace/imports`);
 
   await page.setViewportSize({ width: 320, height: 720 });
+  await mobileMenu.click();
   await accountMenu.click();
   const nameLine = accountMenu.getByText(displayName, { exact: true });
   const usernameLine = accountMenu.getByText(username, { exact: true });
@@ -112,7 +121,8 @@ test("creates an analyst and lets them update their own profile and sign-in cred
   await page.getByLabel("Display name").fill(longDisplayName);
   await page.getByRole("button", { name: "Save display name" }).click();
   await expect(page.getByText("Display name saved.", { exact: true })).toBeVisible();
-  const updatedAccountMenu = header.getByRole("button", { name: `${longDisplayName} ${username}`, exact: true });
+  const updatedAccountMenu = navigation.getByRole("button", { name: `${longDisplayName} ${username}`, exact: true });
+  await mobileMenu.click();
   await expect(updatedAccountMenu).toBeVisible();
 
   await test.step("reach both menu actions with a long account name in a short viewport", async () => {
@@ -122,8 +132,9 @@ test("creates an analyst and lets them update their own profile and sign-in cred
     const menu = page.getByRole("menu");
     const profileAction = menu.getByRole("menuitem", { name: "Meu perfil", exact: true });
     const signOutAction = menu.getByRole("menuitem", { name: "Sair", exact: true });
-    for (const height of [240, 180]) {
-      await page.setViewportSize({ width: 320, height });
+    for (const width of [320, 1280]) {
+      await page.setViewportSize({ width, height: 180 });
+      await updatedAccountMenu.scrollIntoViewIfNeeded();
       await updatedAccountMenu.press("Enter");
       await expect(updatedAccountMenu).toBeInViewport({ ratio: 1 });
       await expect(profileAction).toBeFocused();
@@ -135,8 +146,8 @@ test("creates an analyst and lets them update their own profile and sign-in cred
       await page.keyboard.press("Escape");
       await expect(updatedAccountMenu).toBeFocused();
       await expect(menu).toHaveCount(0);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
     }
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 
     await page.setViewportSize({ width: 1280, height: 720 });
     await changeWorkspaceLanguage(page, "en");
